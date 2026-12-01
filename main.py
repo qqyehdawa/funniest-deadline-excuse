@@ -6,6 +6,7 @@ it from excuse.txt, checks the length, writes it to /output/entry.txt and
 prints it to stdout. Deterministic: no network, no randomness, no
 timestamps; running it twice produces identical output.
 """
+import hashlib
 import os
 import sys
 from pathlib import Path
@@ -39,6 +40,12 @@ def main():
     dest.write_text(line + "\n", encoding="utf-8")
     if dest.read_text(encoding="utf-8").strip() != line:
         return fail("written entry does not match the source line")
+    # Byte-identity check: the written file must be exactly the source line
+    # plus one newline, verified by sha256, not just by stripped text.
+    expected = hashlib.sha256((line + "\n").encode("utf-8")).hexdigest()
+    actual = hashlib.sha256(dest.read_bytes()).hexdigest()
+    if actual != expected:
+        return fail("written entry is not byte-identical to the source line")
     print(line)
     return 0
 
